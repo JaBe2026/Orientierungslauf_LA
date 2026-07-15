@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Escape Run – QR-Links</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:900px;margin:30px auto;padding:0 18px;background:#f5f5f5;color:#111}
+input,button{width:100%;padding:12px;font-size:1rem;margin:8px 0;border-radius:10px;border:1px solid #bbb}
+button{background:#111827;color:#fff;font-weight:700;cursor:pointer}
+.card{background:#fff;border:1px solid #ddd;border-radius:14px;padding:16px;margin:12px 0}
+code{word-break:break-all}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+</style>
+</head>
+<body>
+<h1>QR-Links für den Escape Run</h1>
+<p>Trage die vollständige GitHub-Pages-Adresse der Website ein. Danach entstehen acht Stationslinks.</p>
+
+<label for="base"><strong>Website-Adresse</strong></label>
+<input id="base" placeholder="https://deinname.github.io/escape-run-ausdauer/">
+<button onclick="makeLinks()">Links erzeugen</button>
+
+<div class="grid" id="out"></div>
+
+<script>
+const places=["Sportplatz","Tennisplätze","Beachvolleyballfeld","Soccerfeld","Fläche hinter dem Gebäude","Wurfplatz","Kleines Waldstück","Foyer / Außengelände"];
+function makeLinks(){
+  let base=document.getElementById("base").value.trim();
+  if(!base)return;
+  base=base.split("?")[0];
+  const out=document.getElementById("out");
+  out.innerHTML="";
+  for(let i=1;i<=8;i++){
+    const url=`${base}?station=${i}`;
+    const d=document.createElement("div");
+    d.className="card";
+    d.innerHTML=`<strong>Station ${i}: ${places[i-1]}</strong><p><code>${url}</code></p><p>Diesen Link in einen kostenlosen QR-Code-Generator einfügen.</p>`;
+    out.appendChild(d);
+  }
+}
+</script>
+</body>
+</html>

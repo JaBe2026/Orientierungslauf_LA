@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Escape Run – Code Ausdauer</title>
+<style>
+:root{
+  --bg:#0b1220; --panel:#111827; --panel2:#1f2937; --text:#f8fafc;
+  --muted:#cbd5e1; --accent:#facc15; --ok:#22c55e; --err:#ef4444; --line:#334155;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; font-family:Arial,Helvetica,sans-serif;
+  background:linear-gradient(135deg,#020617,#0f172a); color:var(--text);
+}
+.wrap{width:min(760px,calc(100% - 28px)); margin:0 auto; padding:24px 0 48px}
+.hero{
+  padding:24px; border:1px solid var(--line); border-radius:22px;
+  background:rgba(17,24,39,.96); box-shadow:0 18px 60px rgba(0,0,0,.28)
+}
+.badge{
+  display:inline-block; padding:7px 11px; border-radius:999px;
+  background:rgba(250,204,21,.14); color:var(--accent); font-weight:700; font-size:.82rem
+}
+h1{margin:14px 0 8px; font-size:clamp(2rem,7vw,3.3rem); line-height:1}
+h2{margin-top:0}
+p{line-height:1.55}.muted{color:var(--muted)}
+.card{
+  padding:20px; border-radius:18px; background:rgba(31,41,55,.96);
+  border:1px solid var(--line); margin-top:14px
+}
+.row{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+label{display:block; margin-bottom:7px; font-weight:700}
+input,select,button{
+  width:100%; border-radius:12px; border:1px solid var(--line);
+  padding:13px 14px; font-size:1rem
+}
+input,select{background:#0b1220; color:var(--text)}
+button{border:0; background:var(--accent); color:#111827; font-weight:800; cursor:pointer}
+button.secondary{background:#334155; color:var(--text)}
+button.ghost{background:transparent; color:var(--text); border:1px solid var(--line)}
+.topline{
+  display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;
+  margin-bottom:12px; color:var(--muted); font-weight:700
+}
+.progress{
+  height:12px; border-radius:999px; background:#0b1220; overflow:hidden;
+  border:1px solid var(--line); margin:12px 0 20px
+}
+.progress>div{height:100%; width:0; background:var(--accent); transition:width .3s ease}
+.task{
+  padding:16px; border-left:5px solid var(--accent); background:#0b1220;
+  border-radius:12px; margin:14px 0
+}
+.feedback{min-height:28px; margin-top:10px; font-weight:800}
+.feedback.err{color:var(--err)} .feedback.ok{color:var(--ok)}
+.hidden{display:none!important}
+.letter{
+  width:74px; height:74px; border-radius:18px; display:grid; place-items:center;
+  font-size:2.5rem; font-weight:900; background:var(--accent); color:#111827; margin:14px 0
+}
+.finalword{
+  letter-spacing:.22em; font-size:clamp(1.8rem,7vw,3rem);
+  font-weight:900; color:var(--accent); word-break:break-word
+}
+.small{font-size:.9rem; color:var(--muted)}
+.grid{display:grid; gap:12px; margin-top:14px}
+.resultbox{
+  white-space:pre-wrap; background:#0b1220; border:1px solid var(--line);
+  border-radius:12px; padding:14px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace
+}
+.footer{margin-top:18px; color:var(--muted); font-size:.86rem; text-align:center}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<section class="hero" id="setupScreen">
+  <span class="badge">LEICHTATHLETIKSEMINAR</span>
+  <h1>Escape Run</h1>
+  <p class="muted">Eine Website, acht Stationen, unterschiedliche Starts. Jede Gruppe bleibt zusammen und löst alle Stationen.</p>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <label for="teamName">Gruppenname</label>
+        <input id="teamName" type="text" placeholder="z. B. Team Tempo">
+      </div>
+      <div>
+        <label for="startStation">Startstation</label>
+        <select id="startStation"></select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <strong>So funktioniert es</strong>
+    <p class="muted">Der Start-QR-Code legt die erste Station fest. Danach zeigt die Website automatisch die nächste Station an. Die neue Station wird über deren QR-Code geöffnet.</p>
+  </div>
+
+  <button id="startBtn" style="margin-top:14px">Escape Run starten</button>
+</section>
+
+<section class="hero hidden" id="stationScreen">
+  <div class="topline">
+    <span id="teamDisplay"></span>
+    <span id="timer">00:00</span>
+  </div>
+
+  <div class="progress"><div id="progressBar"></div></div>
+
+  <div class="card">
+    <div class="topline">
+      <span id="missionCount"></span>
+      <span id="place"></span>
+    </div>
+
+    <h2 id="title"></h2>
+    <div class="task" id="task"></div>
+
+    <div id="codeArea">
+      <label id="prompt" for="codeInput"></label>
+      <input id="codeInput" type="text" autocomplete="off">
+      <button id="checkBtn" style="margin-top:12px">Code prüfen</button>
+      <div id="feedback" class="feedback"></div>
+    </div>
+
+    <div id="successArea" class="hidden">
+      <p><strong>Station erfolgreich gelöst.</strong></p>
+      <div class="letter" id="letter"></div>
+      <p id="nextInstruction" class="muted"></p>
+      <button id="openNextBtn">Nächste Station öffnen</button>
+      <button id="manualBtn" class="ghost" style="margin-top:10px">Ich scanne den QR-Code vor Ort</button>
+    </div>
+  </div>
+</section>
+
+<section class="hero hidden" id="finalScreen">
+  <span class="badge">MISSION ERFOLGREICH</span>
+  <h1>Code geknackt</h1>
+  <p class="muted">Alle acht Stationen wurden absolviert.</p>
+
+  <div class="card">
+    <div class="finalword">AUSDAUER</div>
+    <div id="resultText" class="resultbox"></div>
+  </div>
+
+  <div class="grid">
+    <button id="copyBtn">Ergebnis kopieren</button>
+    <button id="shareBtn" class="secondary">Ergebnis teilen</button>
+    <button id="restartBtn" class="ghost">Neuen Durchlauf starten</button>
+  </div>
+
+  <div id="copyFeedback" class="feedback"></div>
+</section>
+
+<div class="footer">Escape Run – Code Ausdauer</div>
+</main>
+
+<script>
+const STATIONS = [
+  {
+    id:1, place:"Sportplatz", title:"Runde gegen die Zeit",
+    task:"Lauft gemeinsam eine vollständige Runde auf der Laufbahn. Auf der Gegengeraden findet ihr eine zweistellige Kontrollzahl. Kehrt anschließend zum QR-Code zurück.",
+    prompt:"Welche Kontrollzahl befindet sich auf der Gegengeraden?",
+    code:"42", letter:"A", next:2
+  },
+  {
+    id:2, place:"Tennisplätze", title:"Teamtempo",
+    task:"Lauft einmal vollständig um die Tennisplatzanlage. Jede Person übernimmt für einen Abschnitt die Führung. Auf der Rückseite befindet sich ein Kontrollsymbol.",
+    prompt:"Welches Symbol habt ihr gefunden?",
+    code:"stern", letter:"U", next:3
+  },
+  {
+    id:3, place:"Beachvolleyballfeld", title:"Sand Challenge",
+    task:"Lauft eine Runde um das Beachfeld, anschließend diagonal durch den Sand und danach eine weitere Runde. Am hinteren Netzpfosten befindet sich ein Kontrollwort.",
+    prompt:"Wie lautet das Kontrollwort?",
+    code:"sprung", letter:"S", next:4
+  },
+  {
+    id:4, place:"Soccerfeld", title:"Tempowechsel",
+    task:"Lauft eine Runde um das Soccerfeld. Die Längsseiten werden locker, die kurzen Seiten zügig gelaufen. An den beiden kurzen Seiten findet ihr je eine Ziffer.",
+    prompt:"Gebt beide Ziffern in Laufrichtung ein.",
+    code:"47", letter:"D", next:5
+  },
+  {
+    id:5, place:"Fläche hinter dem Gebäude", title:"Slalom und Pendel",
+    task:"Absolviert den markierten Slalom und danach einen Pendellauf bis zum Wendepunkt und zurück. Am Wendepunkt befindet sich eine Farbe.",
+    prompt:"Welche Farbe befindet sich am Wendepunkt?",
+    code:"blau", letter:"A", next:6
+  },
+  {
+    id:6, place:"Wurfplatz", title:"Außenrunde",
+    task:"Lauft gemeinsam außen um den Wurfbereich. Auf der gegenüberliegenden Seite befindet sich ein Kontrollwort. Berührt dort die Markierung und kehrt zurück.",
+    prompt:"Wie lautet das Kontrollwort?",
+    code:"puls", letter:"U", next:7
+  },
+  {
+    id:7, place:"Kleines Waldstück", title:"Waldcode",
+    task:"Folgt dem markierten Rundweg vollständig. Unterwegs findet ihr drei Buchstaben. Merkt euch die Reihenfolge.",
+    prompt:"Welche Buchstabenfolge habt ihr gefunden?",
+    code:"wal", letter:"E", next:8
+  },
+  {
+    id:8, place:"Foyer / Außengelände", title:"Gebäuderunde",
+    task:"Lauft einmal außen um das Gebäude. Auf der Rückseite befindet sich eine Abschlusszahl. Kehrt danach zum Ausgangspunkt zurück.",
+    prompt:"Welche Abschlusszahl habt ihr gefunden?",
+    code:"86", letter:"R", next:1
+  }
+];
+
+const $ = id => document.getElementById(id);
+const els = {
+  setup:$("setupScreen"), station:$("stationScreen"), final:$("finalScreen"),
+  teamName:$("teamName"), startStation:$("startStation"), startBtn:$("startBtn"),
+  teamDisplay:$("teamDisplay"), timer:$("timer"), progressBar:$("progressBar"),
+  missionCount:$("missionCount"), place:$("place"), title:$("title"), task:$("task"),
+  prompt:$("prompt"), codeInput:$("codeInput"), checkBtn:$("checkBtn"),
+  feedback:$("feedback"), codeArea:$("codeArea"), successArea:$("successArea"),
+  letter:$("letter"), nextInstruction:$("nextInstruction"), openNextBtn:$("openNextBtn"),
+  manualBtn:$("manualBtn"), resultText:$("resultText"), copyBtn:$("copyBtn"),
+  shareBtn:$("shareBtn"), restartBtn:$("restartBtn"), copyFeedback:$("copyFeedback")
+};
+
+const KEY = "escapeRunStateV2";
+let timerHandle = null;
+
+function normalize(v){
+  return String(v).trim().toLowerCase().replace(/\s+/g,"");
+}
+
+function getStation(id){
+  return STATIONS.find(s => s.id === Number(id));
+}
+
+function formatTime(ms){
+  const total = Math.max(0, Math.floor(ms/1000));
+  const min = String(Math.floor(total/60)).padStart(2,"0");
+  const sec = String(total%60).padStart(2,"0");
+  return `${min}:${sec}`;
+}
+
+function loadState(){
+  try { return JSON.parse(localStorage.getItem(KEY)) || null; }
+  catch { return null; }
+}
+
+function saveState(state){
+  localStorage.setItem(KEY, JSON.stringify(state));
+}
+
+function currentStationFromUrl(){
+  const p = new URLSearchParams(location.search);
+  const n = Number(p.get("station"));
+  return n >= 1 && n <= 8 ? n : null;
+}
+
+function populateStarts(){
+  STATIONS.forEach(s => {
+    const o = document.createElement("option");
+    o.value = s.id;
+    o.textContent = `${s.id}. ${s.place}`;
+    els.startStation.appendChild(o);
+  });
+  const q = currentStationFromUrl();
+  if(q) els.startStation.value = String(q);
+}
+
+function createOrder(startId){
+  const ids = STATIONS.map(s => s.id);
+  const idx = ids.indexOf(Number(startId));
+  return [...ids.slice(idx), ...ids.slice(0,idx)];
+}
+
+function startRun(){
+  const team = els.teamName.value.trim();
+  if(!team){
+    alert("Bitte einen Gruppennamen eingeben.");
+    return;
+  }
+  const startId = Number(els.startStation.value);
+  const state = {
+    team,
+    startId,
+    order:createOrder(startId),
+    completed:[],
+    errors:0,
+    startedAt:Date.now(),
+    finishedAt:null
+  };
+  saveState(state);
+  location.href = `${location.pathname}?station=${startId}`;
+}
+
+function startTimer(state){
+  clearInterval(timerHandle);
+  const render = () => els.timer.textContent = formatTime(Date.now() - state.startedAt);
+  render();
+  timerHandle = setInterval(render,1000);
+}
+
+function showStation(){
+  const state = loadState();
+  const stationId = currentStationFromUrl();
+
+  if(!state){
+    els.setup.classList.remove("hidden");
+    els.station.classList.add("hidden");
+    els.final.classList.add("hidden");
+    return;
+  }
+
+  if(state.finishedAt){
+    showFinal(state);
+    return;
+  }
+
+  if(!stationId){
+    const next = state.order.find(id => !state.completed.includes(id));
+    location.href = `${location.pathname}?station=${next}`;
+    return;
+  }
+
+  const nextExpected = state.order.find(id => !state.completed.includes(id));
+  if(stationId !== nextExpected){
+    alert(`Diese Station ist noch nicht an der Reihe. Nächste Station: ${getStation(nextExpected).place}`);
+    location.href = `${location.pathname}?station=${nextExpected}`;
+    return;
+  }
+
+  const s = getStation(stationId);
+  els.setup.classList.add("hidden");
+  els.final.classList.add("hidden");
+  els.station.classList.remove("hidden");
+
+  els.teamDisplay.textContent = state.team;
+  els.missionCount.textContent = `Mission ${state.completed.length + 1} von 8`;
+  els.place.textContent = s.place;
+  els.title.textContent = s.title;
+  els.task.textContent = s.task;
+  els.prompt.textContent = s.prompt;
+  els.codeInput.value = "";
+  els.feedback.textContent = "";
+  els.feedback.className = "feedback";
+  els.codeArea.classList.remove("hidden");
+  els.successArea.classList.add("hidden");
+  els.progressBar.style.width = `${(state.completed.length/8)*100}%`;
+
+  startTimer(state);
+}
+
+function checkCode(){
+  const state = loadState();
+  const stationId = currentStationFromUrl();
+  const s = getStation(stationId);
+
+  if(normalize(els.codeInput.value) === normalize(s.code)){
+    state.completed.push(stationId);
+    saveState(state);
+
+    els.codeArea.classList.add("hidden");
+    els.successArea.classList.remove("hidden");
+    els.letter.textContent = s.letter;
+    els.progressBar.style.width = `${(state.completed.length/8)*100}%`;
+
+    if(state.completed.length === 8){
+      els.nextInstruction.textContent = "Alle Stationen sind gelöst. Öffnet jetzt die Abschlussauswertung.";
+      els.openNextBtn.textContent = "Abschluss öffnen";
+      els.manualBtn.classList.add("hidden");
+    } else {
+      const nextId = state.order.find(id => !state.completed.includes(id));
+      const next = getStation(nextId);
+      els.nextInstruction.textContent = `Nächste Station: ${next.place}. Lauft dorthin und scannt den dortigen QR-Code.`;
+      els.openNextBtn.textContent = "Nächste Station direkt öffnen";
+      els.manualBtn.classList.remove("hidden");
+    }
+  } else {
+    state.errors += 1;
+    saveState(state);
+    els.feedback.textContent = "Der Code ist nicht korrekt. Prüft den Kontrollpunkt erneut.";
+    els.feedback.className = "feedback err";
+  }
+}
+
+function goNext(){
+  const state = loadState();
+  if(state.completed.length === 8){
+    state.finishedAt = Date.now();
+    saveState(state);
+    showFinal(state);
+    return;
+  }
+  const nextId = state.order.find(id => !state.completed.includes(id));
+  location.href = `${location.pathname}?station=${nextId}`;
+}
+
+function waitForQr(){
+  els.nextInstruction.textContent += " Der aktuelle Bildschirm kann geschlossen werden. Der Laufstand bleibt auf diesem Gerät gespeichert.";
+}
+
+function resultString(state){
+  const duration = state.finishedAt - state.startedAt;
+  return [
+    "Escape Run – Code Ausdauer",
+    `Team: ${state.team}`,
+    `Startstation: ${state.startId} – ${getStation(state.startId).place}`,
+    `Zeit: ${formatTime(duration)}`,
+    `Fehlversuche: ${state.errors}`,
+    "Lösungswort: AUSDAUER",
+    "Status: Mission erfolgreich"
+  ].join("\n");
+}
+
+function showFinal(state){
+  clearInterval(timerHandle);
+  els.setup.classList.add("hidden");
+  els.station.classList.add("hidden");
+  els.final.classList.remove("hidden");
+  els.resultText.textContent = resultString(state);
+}
+
+async function copyResult(){
+  const state = loadState();
+  const text = resultString(state);
+  try{
+    await navigator.clipboard.writeText(text);
+    els.copyFeedback.textContent = "Ergebnis wurde kopiert.";
+    els.copyFeedback.className = "feedback ok";
+  }catch{
+    els.copyFeedback.textContent = "Kopieren war nicht möglich. Markiert den Ergebnistext manuell.";
+    els.copyFeedback.className = "feedback err";
+  }
+}
+
+async function shareResult(){
+  const state = loadState();
+  const text = resultString(state);
+  if(navigator.share){
+    try{ await navigator.share({title:"Escape Run Ergebnis", text}); }
+    catch{}
+  }else{
+    await copyResult();
+  }
+}
+
+function restart(){
+  localStorage.removeItem(KEY);
+  location.href = location.pathname;
+}
+
+els.startBtn.addEventListener("click",startRun);
+els.checkBtn.addEventListener("click",checkCode);
+els.openNextBtn.addEventListener("click",goNext);
+els.manualBtn.addEventListener("click",waitForQr);
+els.copyBtn.addEventListener("click",copyResult);
+els.shareBtn.addEventListener("click",shareResult);
+els.restartBtn.addEventListener("click",restart);
+els.codeInput.addEventListener("keydown",e=>{if(e.key==="Enter")checkCode()});
+
+populateStarts();
+showStation();
+</script>
+</body>
+</html>
